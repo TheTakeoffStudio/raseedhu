@@ -1,0 +1,1701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kirana POS - Billing System</title>
+  <style>
+    :root {
+      --primary: #2D5A27;
+      --secondary: #68D391;
+      --bg: #F8F9FA;
+      --card: #FFFFFF;
+      --text: #2C3E50;
+      --muted: #666;
+      --success: #27AE60;
+      --warning: #F39C12;
+      --error: #E74C3C;
+      --border: #DDD;
+    }
+
+    [data-theme="dark"] {
+      --bg: #1a1a2e;
+      --card: #16213e;
+      --text: #e0e0e0;
+      --muted: #a0a0a0;
+      --border: #333;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 0;
+      z-index: 100;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+    }
+
+    .nav-btn {
+      flex: 1;
+      color: var(--muted);
+      text-align: center;
+      text-decoration: none;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 8px 0;
+      transition: color 0.2s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .nav-btn.active, .nav-btn:hover {
+      color: var(--primary);
+    }
+
+    .nav-icon { width: 24px; height: 24px; }
+
+    /* Main Content */
+    .main-content { margin-bottom: 56px; min-height: calc(100vh - 56px); }
+
+    /* Sections */
+    .section { display: none; }
+    .section.active { display: block; animation: fadeIn 0.3s ease; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      border: 1px solid var(--border);
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-block;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s ease;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .btn:focus:not(:focus-visible) { outline: none; }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+    .btn:active { transform: translateY(1px); }
+    .btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: #274A20; box-shadow: 0 4px 12px rgba(45,90,39,0.3); }
+
+    .btn-secondary { background: var(--secondary); color: #1a1a1a; }
+    .btn-secondary:hover { background: #58c185; }
+
+    .btn-outline { background: transparent; color: var(--primary); border: 2px solid var(--primary); }
+    .btn-outline:hover { background: rgba(45,90,39,0.1); }
+
+    .btn-small { padding: 6px 12px; font-size: 12px; }
+
+    /* Inputs */
+    .input-field {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--text);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .input-field:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(45,90,39,0.1);
+    }
+
+    .input-field::placeholder { color: var(--muted); }
+
+    /* Scanner */
+    .scanner-wrapper { position: relative; margin: 16px 0; }
+    #scannerCanvas { border-radius: 8px; background: #000; display: block; }
+    .scanner-instruction { font-size: 12px; color: var(--muted); text-align: center; margin-top: 8px; }
+
+    /* Cart */
+    .cart-item {
+      display: grid;
+      grid-template-columns: auto 1fr auto auto;
+      gap: 12px;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .cart-item:last-child { border-bottom: none; }
+
+    .cart-quantity { display: flex; align-items: center; gap: 8px; }
+
+    .qty-btn {
+      width: 32px; height: 32px;
+      border-radius: 6px; border: 1px solid var(--border);
+      background: #fff; font-weight: bold; cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .qty-btn:hover { background: #f0f0f0; }
+
+    .cart-remove { color: var(--error); font-size: 18px; cursor: pointer; }
+
+    /* Discounts */
+    .discount-option {
+      display: inline-block;
+      padding: 6px 12px;
+      margin: 4px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .discount-option:hover { border-color: var(--primary); }
+
+    .discount-option.percent {
+      background: rgba(45,90,39,0.1); color: var(--primary);
+    }
+
+    .discount-option.fixed {
+      background: rgba(243,156,18,0.1); color: var(--warning);
+    }
+
+    /* Payment Options */
+    .payment-option {
+      display: inline-block;
+      width: 48%;
+      margin: 2%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      background: var(--card);
+      transition: all 0.2s;
+    }
+
+    .payment-option.selected {
+      border-color: var(--primary);
+      background: rgba(45,90,39,0.1);
+    }
+
+    /* Quick Weight Buttons */
+    .weight-btns {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .weight-btn {
+      padding: 8px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 12px; cursor: pointer;
+      background: #fff; transition: all 0.2s;
+      text-align: center;
+    }
+
+    .weight-btn:hover { background: #f0f0f0; }
+
+    .weight-btn.active {
+      background: var(--primary); color: white; border-color: var(--primary);
+    }
+
+    /* Modal */
+    .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.5); justify-content: center; align-items: z-index: 200; }
+    .modal.active { display: flex; }
+
+    .modal-content {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 24px;
+      width: 90%;
+      max-width: 400px;
+      max-height: 90vh;
+      overflow-y: auto;
+      animation: modalIn 0.3s ease;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .modal-close {
+      position: absolute; top: 12px; right: 12px;
+      width: 30px; height: 30px; border: none;
+      background: transparent; font-size: 24px; cursor: pointer;
+      color: var(--muted);
+    }
+
+    .modal-close:hover { color: var(--error); }
+
+    /* Receipt */
+    .receipt {
+      max-width: 400px; margin: 20px auto;
+      padding: 20px; background: #fff;
+      border-radius: 8px; font-family: 'Courier New', monospace;
+      line-height: 1.6;
+    }
+
+    .receipt-header { text-align: center; border-bottom: 2px solid var(--primary);
+      padding-bottom: 12px; margin-bottom: 12px; }
+
+    .receipt-title { font-size: 20px; font-weight: bold; color: var(--primary); margin: 4px 0; }
+
+    .receipt-shop { font-size: 12px; color: var(--muted); margin: 4px 0; }
+
+    .receipt-info { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0;
+      font-size: 12px; }
+
+    .receipt-item { margin: 6px 0; }
+
+    .receipt-divider { height: 1px; background: var(--border); margin: 12px 0; }
+
+    .receipt-total { display: flex; justify-content: space-between; font-size: 14px;
+      font-weight: bold; margin: 8px 0; }
+
+    .receipt-payment { font-size: 12px; color: var(--muted); margin: 8px 0; }
+
+    .receipt-thanks { text-align: center; margin-top: 12px; font-size: 11px;
+      color: var(--muted); border-top: 1px solid var(--border); padding-top: 8px; }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+    th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: var(--bg); font-size: 11px; font-weight: 600;
+      text-transform: uppercase; color: var(--muted); }
+    tr:nth-child(even) { background: rgba(45,90,39,0.03); }
+
+    /* Charts */
+    #salesChart { width: 100%; height: 150px; }
+
+    /* Low Stock */
+    .low-stock-alert {
+      padding: 10px 16px; border-radius: 8px;
+      margin: 12px 0; font-weight: 500;
+    }
+
+    .low-stock-alert.bad { background: rgba(231,76,60,0.1); border-color: var(--error); color: var(--error); }
+    .low-stock-alert.good { background: rgba(39,174,96,0.1); border-color: var(--success); color: var(--success); }
+
+    /* Responsive */
+    @media (max-width: 480px) {
+      .bottom-nav { padding: 4px 0; }
+      .nav-btn { font-size: 9px; padding: 6px 0; }
+      .cart-item { grid-template-columns: auto 1fr auto; gap: 8px; }
+      .payment-option { width: 100%; margin: 2% 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Bottom Navigation -->
+  <div class="bottom-nav" id="bottomNav">
+    <a href="#" class="nav-btn active" data-section="billing"><span class="nav-icon">🛒</span>Billing</a>
+    <a href="#" class="nav-btn" data-section="products"><span class="nav-icon">📦</span>Products</a>
+    <a href="#" class="nav-btn" data-section="sales"><span class="nav-icon">📊</span>Sales</a>
+    <a href="#" class="nav-btn" data-section="udhaar"><span class="nav-icon">💳</span>Udhaar</a>
+    <a href="#" class="nav-btn" data-section="settings"><span class="nav-icon">⚙️</span>Settings</a>
+  </div>
+
+  <main class="main-content">
+    <!-- BILLING SECTION -->
+    <section class="section active" id="billing-section">
+      <header class="section-header">
+        <h1>Billing</h1>
+        <p>Scan or search products to add to bill</p>
+      </header>
+
+      <div class="card" style="grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px;">
+        <div><div style="font-size: 20px; font-weight: bold; color: var(--primary);" id="todayTotal">₹0</div><div style="font-size: 10px; color: var(--muted);">Today's Total</div></div>
+        <div><div style="font-size: 20px; font-weight: bold; color: var(--secondary);" id="itemCount">0</div><div style="font-size: 10px; color: var(--muted);">Items</div></div>
+        <div><div style="font-size: 20px; font-weight: bold; color: var(--warning);" id="discountAmt">₹0</div><div style="font-size: 10px; color: var(--muted);">Discount</div></div>
+      </div>
+
+      <div class="card">
+        <div style="display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center;">
+          <input type="text" class="input-field" id="productSearch" placeholder="Search product or barcode..." onkeyup="searchProducts(event)">
+          <button class="btn btn-primary" onclick="openScanner()">📷 Scan Barcode</button>
+        </div>
+        <div style="margin-top: 12px;">
+          <div style="font-size: 11px; color: var(--muted); font-weight: 500; margin-bottom: 6px;">Categories</div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 4px;">
+            <span class="discount-option" onclick="filterByCategory('General')">General</span>
+            <span class="discount-option percent" onclick="filterByCategory('Grains')">Grains</span>
+            <span class="discount-option fixed" onclick="filterByCategory('Vegetables')">Veg.</span>
+            <span class="discount-option" onclick="filterByCategory('Fruits')">Fruits</span>
+            <span class="discount-option" onclick="filterByCategory('Spices')">Spices</span>
+            <span class="discount-option" onclick="filterByCategory('Dairy')">Dairy</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 10px;">
+        <div style="font-size: 11px; color: var(--muted); font-weight: 500; margin-bottom: 6px;">Frequently Purchased</div>
+        <div id="frequentlyGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 4px;"></div>
+      </div>
+
+      <div class="card" style="margin-top: 10px;">
+        <div style="font-size: 11px; color: var(--muted); font-weight: 500; margin-bottom: 6px;">Shopping Cart</div>
+        <div id="cartItems" style="max-height: 220px; overflow-y: auto; margin-bottom: 10px;"></div>
+        <div style="display: grid; grid-template-columns: 1fr auto; justify-content: space-between; align-items: center;">
+          <div>
+            <div style="font-size: 12px; font-weight: 600;">Total</div>
+            <div style="font-size: 20px; font-weight: bold; color: var(--primary);" id="cartTotal">₹0.00</div>
+          </div>
+          <div style="display: flex; gap: 6px;">
+            <button class="btn btn-secondary btn-small" onclick="clearCart()">Clear</button>
+            <button class="btn btn-primary btn-small" onclick="checkout()">Checkout</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 10px;">
+        <div style="font-size: 11px; color: var(--muted); font-weight: 500; margin-bottom: 6px;">Discounts</div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 6px;">
+          <div class="discount-option percent" onclick="applyDiscount('percent', 5)">5% off</div>
+          <div class="discount-option percent" onclick="applyDiscount('percent', 10)">10% off</div>
+          <div class="discount-option fixed" onclick="applyDiscount('fixed', 10)">₹10 off</div>
+          <div class="discount-option fixed" onclick="applyDiscount('fixed', 20)">₹20 off</div>
+          <div style="grid-column: span 2; font-size: 11px; color: var(--muted);">Manual: <input type="number" id="manualDiscount" class="input-field" min="0" placeholder="% or ₹">%</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 10px;">
+        <div style="font-size: 11px; color: var(--muted); font-weight: 500; margin-bottom: 6px;">Quick Quantities</div>
+        <div class="weight-btns" id="weightBtns"></div>
+      </div>
+    </section>
+
+    <!-- PRODUCTS SECTION -->
+    <section class="section" id="products-section">
+      <header class="section-header">
+        <h1>Product Management</h1>
+        <p>Add, edit, and manage products</p>
+      </header>
+
+      <div class="card" style="margin-bottom: 12px;">
+        <h3 class="card-title"><span class="card-title-icon">➕</span> Add New Product</h3>
+        <form onsubmit="addProduct(event)">
+          <input type="hidden" id="editProductId">
+
+          <div style="margin-bottom: 10px;">
+            <label style="display: block; margin-bottom: 4px; font-size: 11px;">Barcode</label>
+            <input type="text" class="input-field" id="productBarcode" required placeholder="123456789012">
+          </div>
+
+          <div style="margin-bottom: 10px;">
+            <label style="display: block; margin-bottom: 4px; font-size: 11px;">Product Name</label>
+            <input type="text" class="input-field" id="productName" required placeholder="Rice, Wheat, etc.">
+          </div>
+
+          <div style="margin-bottom: 10px;">
+            <label style="display: block; margin-bottom: 4px; font-size: 11px;">Selling Price (₹/kg)</label>
+            <input type="number" class="input-field" id="productSellingPrice" min="0" required placeholder="60">
+          </div>
+
+          <div style="margin-bottom: 10px;">
+            <label style="display: block; margin-bottom: 4px; font-size: 11px;">Purchase Price (₹/kg)</label>
+            <input type="number" class="input-field" id="productPurchasePrice" min="0" placeholder="Optional">
+          </div>
+
+          <div style="margin-bottom: 10px;">
+            <label style="display: block; margin-bottom: 4px; font-size: 11px;">Category</label>
+            <select class="input-field" id="productCategory">
+              <option value="Grains">Grains</option>
+              <option value="Vegetables">Vegetables</option>
+              <option value="Fruits">Fruits</option>
+              <option value="Spices">Spices</option>
+              <option value="Dairy">Dairy</option>
+              <option value="Others">Others</option>
+            </select>
+          </div>
+
+          <div style="margin-bottom: 10px;">
+            <label style="display: block; margin-bottom: 4px; font-size: 11px;">Initial Stock</label>
+            <input type="number" class="input-field" id="productStock" min="0" value="100">
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px;">
+            <button type="submit" class="btn btn-primary">Save Product</button>
+            <button type="button" class="btn btn-outline" onclick="cancelProduct()">Cancel</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title"><span class="card-title-icon">📋</span> Product Database</h3>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Barcode</th>
+                <th>Product Name</th>
+                <th>Category</th>
+                <th>Selling Price</th>
+                <th>Stock</th>
+                <th style="width: 110px;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="productTableBody">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="margin-top: 12px;">
+        <button class="btn btn-secondary" onclick="exportProducts()">Export CSV</button>
+        <button class="btn btn-outline" onclick="importProducts()">Import CSV</button>
+      </div>
+    </section>
+
+    <!-- SALES DASHBOARD SECTION -->
+    <section class="section" id="sales-section">
+      <header class="section-header">
+        <h1>Sales Dashboard</h1>
+        <p>Sales analytics and reports</p>
+      </header>
+
+      <div class="card" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px;">
+        <div><div style="font-size: 22px; font-weight: bold; color: var(--primary);" id="todaySales">₹0</div><div style="font-size: 10px; color: var(--muted);">Today</div></div>
+        <div><div style="font-size: 22px; font-weight: bold; color: var(--secondary);" id="yesterdaySales">₹0</div><div style="font-size: 10px; color: var(--muted);">Yesterday</div></div>
+        <div><div style="font-size: 22px; font-weight: bold; color: var(--warning);" id="weeklySales">₹0</div><div style="font-size: 10px; color: var(--muted);">This Week</div></div>
+        <div><div style="font-size: 22px; font-weight: bold; color: var(--primary);" id="monthlySales">₹0</div><div style="font-size: 10px; color: var(--muted);">This Month</div></div>
+      </div>
+
+      <div class="card" style="margin-top: 14px;">
+        <div style="font-size: 11px; color: var(--muted); font-weight: 500; margin-bottom: 6px;">Summary Stats</div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px;">
+          <div><div style="font-size: 11px; color: var(--muted);">Total Bills</div><div style="font-size: 18px; font-weight: bold;" id="totalBills">0</div></div>
+          <div><div style="font-size: 11px; color: var(--muted);">Avg Bill</div><div style="font-size: 18px; font-weight: bold;" id="avgBill">₹0</div></div>
+          <div><div style="font-size: 11px; color: var(--muted);">Cash Collected</div><div style="font-size: 18px; font-weight: bold;" id="cashCollections">₹0</div></div>
+          <div><div style="font-size: 11px; color: var(--muted);">UPI Collected</div><div style="font-size: 18px; font-weight: bold;" id="upiCollections">₹0</div></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 14px;">
+        <div style="font-size: 11px; color: var(--muted); font-weight: 500; margin-bottom: 6px;">Payment Breakdown</div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div><canvas id="paymentChart" height="100"></canvas></div>
+          <div>
+            <div style="font-size: 11px; color: var(--muted);">Best Selling</div>
+            <div id="bestSelling" style="font-size: 13px; font-weight: 500; margin-top: 6px;">-</div>
+            <canvas id="salesChart" height="90"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 14px;">
+        <div style="font-size: 11px; color: var(--muted); font-weight: 500; margin-bottom: 6px;">Low Stock Alerts</div>
+        <div id="lowStockList" style="max-height: 180px; overflow-y: auto; margin-top: 6px;"></div>
+        <small style="color: var(--muted); font-size: 10px; display: block; margin-top: 6px;">Showing items below threshold</small>
+      </div>
+
+      <div style="margin-top: 12px;">
+        <button class="btn btn-secondary" onclick="exportSalesReport()">Export Sales CSV</button>
+      </div>
+    </section>
+
+    <!-- UDHAAR SECTION -->
+    <section class="section" id="udhaar-section">
+      <header class="section-header">
+        <h1>Udhaar Book (Credit)</h1>
+        <p>Track customer credit payments</p>
+      </header>
+
+      <div class="card" style="margin-bottom: 12px;">
+        <h3 class="card-title"><span class="card-title-icon">➕</span> Register Customer</h3>
+        <form onsubmit="registerCustomer(event)">
+          <input type="hidden" id="editCustomerId">
+
+          <div style="margin-bottom: 10px;">
+            <label style="display: block; margin-bottom: 4px; font-size: 11px;">Customer Name</label>
+            <input type="text" class="input-field" id="customerName" required>
+          </div>
+
+          <div style="margin-bottom: 10px;">
+            <label style="display: block; margin-bottom: 4px; font-size: 11px;">Mobile Number</label>
+            <input type="tel" class="input-field" id="customerMobile" required placeholder="9876543210">
+          </div>
+
+          <div style="margin-bottom: 10px;">
+            <label style="display: block; margin-bottom: 4px; font-size: 11px;">Initial Credit (₹)</label>
+            <input type="number" class="input-field" id="initialCredit" min="0" value="0">
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px;">
+            <button type="submit" class="btn btn-primary">Save Customer</button>
+            <button type="button" class="btn btn-outline" onclick="cancelCustomer()">Cancel</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title"><span class="card-title-icon">👥</span> Customers</h3>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Mobile</th>
+                <th>Outstanding</th>
+                <th style="width: 100px;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="customerTableBody">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="margin-top: 12px;">
+        <button class="btn btn-secondary" onclick="exportUdhaar()">Export CSV</button>
+      </div>
+    </section>
+
+    <!-- SETTINGS SECTION -->
+    <section class="section" id="settings-section">
+      <header class="section-header">
+        <h1>Settings</h1>
+        <p>Application configuration</p>
+      </header>
+
+      <div class="card" style="margin-bottom: 12px;">
+        <h3 class="card-title"><span class="card-title-icon">🏪</span> Shop Information</h3>
+        <form id="shopInfoForm">
+          <div style="margin-bottom: 10px;">
+            <label style="display: block; margin-bottom: 4px; font-size: 11px;">Shop Name</label>
+            <input type="text" class="input-field" id="shopName" placeholder="Kirana Store">
+          </div>
+
+          <div style="margin-bottom: 10px;">
+            <label style="display: block; margin-bottom: 4px; font-size: 11px;">Shop Address</label>
+            <textarea class="input-field" id="shopAddress" rows="2" placeholder="123 Main Street, ..."></textarea>
+          </div>
+
+          <div style="margin-bottom: 10px;">
+            <label style="display: block; margin-bottom: 4px; font-size: 11px;">Mobile Number</label>
+            <input type="tel" class="input-field" id="shopMobile" placeholder="9876543210">
+          </div>
+
+          <div style="margin-bottom: 10px;">
+            <label style="display: block; margin-bottom: 4px; font-size: 11px;">UPI ID</label>
+            <input type="text" class="input-field" id="upiId" placeholder="yourname@upi">
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px;">
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+            <button type="button" class="btn btn-outline" onclick="resetSettings()">Reset</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card" style="margin-bottom: 12px;">
+        <h3 class="card-title"><span class="card-title-icon">🎨</span> Theme Colors</h3>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <div>
+            <div style="font-size: 11px; color: var(--muted);">Primary</div>
+            <input type="color" class="input-field" id="primaryColor" value="#2D5A27" onchange="updateThemeColor('primary')">
+          </div>
+          <div>
+            <div style="font-size: 11px; color: var(--muted);">Secondary</div>
+            <input type="color" class="input-field" id="secondaryColor" value="#68D391" onchange="updateThemeColor('secondary')">
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom: 12px;">
+        <h3 class="card-title"><span class="card-title-icon">🌓</span> Theme Mode</h3>
+        <div style="display: flex; gap: 10px; margin-top: 10px;">
+          <label class="payment-option" onclick="setMode('light')">
+            <input type="radio" name="themeMode" value="light" checked>
+            <span>Light Mode</span>
+          </label>
+          <label class="payment-option" onclick="setMode('dark')">
+            <input type="radio" name="themeMode" value="dark">
+            <span>Dark Mode</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom: 12px;">
+        <h3 class="card-title"><span class="card-title-icon">₹</span> Currency & Tax</h3>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <div>
+            <div style="font-size: 11px; color: var(--muted);">Currency</div>
+            <select class="input-field" id="currencySymbol">
+              <option value="₹">₹ (Indian Rupee)</option>
+              <option value="$">$ (USD)</option>
+            </select>
+          </div>
+          <div>
+            <div style="font-size: 11px; color: var(--muted);">GST %</div>
+            <input type="number" class="input-field" id="gstRate" min="0" max="28" value="5" placeholder="5">
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom: 12px;">
+        <h3 class="card-title"><span class="card-title-icon">📄</span> Receipt Footer</h3>
+        <textarea class="input-field" id="receiptFooter" rows="2" placeholder="Thank you for shopping with us!"></textarea>
+      </div>
+
+      <div class="card" style="margin-bottom: 12px;">
+        <h3 class="card-title"><span class="card-title-icon">📱</span> Barcode Settings</h3>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <div>
+            <div style="font-size: 11px; color: var(--muted);">Scan Cooldown (s)</div>
+            <input type="number" class="input-field" id="scanCooldown" min="0" value="1">
+          </div>
+          <div>
+            <div style="font-size: 11px; color: var(--muted);">Beep Sound</div>
+            <select class="input-field" id="beepSound">
+              <option value="enabled">Enabled</option>
+              <option value="disabled">Disabled</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title"><span class="card-title-icon">💾</span> Backup & Restore</h3>
+        <div style="display: grid; gap: 6px;">
+          <button class="btn btn-secondary" onclick="exportDatabase()">Export DB (JSON)</button>
+          <input type="file" id="importFile" accept=".json" style="display: none;">
+          <button class="btn btn-outline" onclick="document.getElementById('importFile').click()">Import</button>
+          <span id="lastBackup" style="font-size: 10px; color: var(--muted);"></span>
+        </div>
+        <div style="margin-top: 10px;">
+          <button class="btn btn-danger" onclick="confirmResetAll()" style="background: var(--error); color: white; border: none;">Reset All Data</button>
+          <small style="color: var(--muted); font-size: 10px; margin-left: 8px;">⚠️ Deletes everything</small>
+        </div>
+      </div>
+    </section>
+
+    <!-- Receipt Modal -->
+    <div class="modal" id="receiptModal">
+      <div class="modal-content">
+        <button class="modal-close" onclick="closeReceiptModal()">×</button>
+        <h2 class="receipt-header">
+          <div class="receipt-title">Kirana POS</div>
+          <div class="receipt-shop" id="receiptShopName"></div>
+        </h2>
+
+        <div class="receipt-info" id="receiptInfo">
+          <div class="receipt-item">Bill No: <span id="receiptBillNum"></span></div>
+          <div class="receipt-item">Date: <span id="receiptDate"></span></div>
+        </div>
+
+        <div class="receipt-divider"></div>
+
+        <div id="receiptItems"></div>
+
+        <div class="receipt-total">
+          <span>Total</span>
+          <span id="receiptTotalAmt">₹0.00</span>
+        </div>
+
+        <div class="receipt-payment" id="receiptPaymentInfo"></div>
+
+        <div class="receipt-divider"></div>
+
+        <div class="receipt-thanks" id="receiptThanks">Thank you for shopping with us!</div>
+
+        <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <button class="btn btn-outline" onclick="printReceipt()">Print</button>
+          <button class="btn btn-outline" onclick="shareWhatsApp()">WhatsApp</button>
+          <button class="btn btn-outline" onclick="copyReceipt()">Copy</button>
+          <button class="btn btn-outline" onclick="newBill()">New Bill</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Product Registration Modal -->
+    <div class="modal" id="productModal">
+      <div class="modal-content">
+        <button class="modal-close" onclick="closeProductModal()">×</button>
+        <h2>Product Registration</h2>
+
+        <form id="productRegForm">
+          <input type="hidden" id="regProductId">
+
+          <div style="margin-bottom: 10px;">
+            <label style="display: block; margin-bottom: 4px; font-size: 11px;">Barcode</label>
+            <input type="text" class="input-field" id="regBarcode" required placeholder="123456789012">
+          </div>
+
+          <div style="margin-bottom: 10px;">
+            <label style="display: block; margin-bottom: 4px; font-size: 11px;">Product Name</label>
+            <input type="text" class="input-field" id="regName" required>
+          </div>
+
+          <div style="margin-bottom: 10px;">
+            <label style="display: block; margin-bottom: 4px; font-size: 11px;">Selling Price (₹/kg)</label>
+            <input type="number" class="input-field" id="regSellingPrice" min="0" required placeholder="60">
+          </div>
+
+          <div style="margin-bottom: 10px;">
+            <label style="display: block; margin-bottom: 4px; font-size: 11px;">Purchase Price (₹/kg)</label>
+            <input type="number" class="input-field" id="regPurchasePrice" min="0" placeholder="Optional">
+          </div>
+
+          <div style="margin-bottom: 10px;">
+            <label style="display: block; margin-bottom: 4px; font-size: 11px;">Category</label>
+            <select class="input-field" id="regCategory">
+              <option value="Grains">Grains</option>
+              <option value="Vegetables">Vegetables</option>
+              <option value="Fruits">Fruits</option>
+              <option value="Spices">Spices</option>
+              <option value="Dairy">Dairy</option>
+              <option value="Others">Others</option>
+            </select>
+          </div>
+
+          <div style="margin-bottom: 10px;">
+            <label style="display: block; margin-bottom: 4px; font-size: 11px;">Stock</label>
+            <input type="number" class="input-field" id="regStock" min="0" value="100">
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px;">
+            <button type="submit" class="btn btn-primary">Save Product</button>
+            <button type="button" class="btn btn-outline" onclick="closeProductModal()">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Weight Selection Modal -->
+    <div class="modal" id="weightModal">
+      <div class="modal-content">
+        <button class="modal-close" onclick="closeWeightModal()">×</button>
+        <h2>Select Weight</h2>
+
+        <div class="weight-btns" id="quickWeightBtns">
+          <button class="weight-btn" onclick="addToBill(0.05)">50g</button>
+          <button class="weight-btn" onclick="addToBill(0.1)">100g</button>
+          <button class="weight-btn" onclick="addToBill(0.2)">200g</button>
+          <button class="weight-btn" onclick="addToBill(0.25)">250g</button>
+          <button class="weight-btn" onclick="addToBill(0.5)">500g</button>
+          <button class="weight-btn" onclick="addToBill(0.75)">750g</button>
+          <button class="weight-btn" onclick="addToBill(1)">1kg</button>
+          <button class="weight-btn" onclick="addToBill(2)">2kg</button>
+          <button class="weight-btn" style="grid-column: auto;">Custom...</button>
+        </div>
+
+        <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);">
+          <input type="number" id="customWeight" class="input-field" placeholder="Enter weight in kg" step="0.01">
+          <button class="btn btn-primary" onclick="addCustomWeight()">Add</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Confirm Modal -->
+    <div class="modal" id="confirmModal">
+      <div class="modal-content">
+        <button class="modal-close" onclick="closeConfirmModal()">×</button>
+        <h2>Confirmation</h2>
+        <p id="confirmMessage"></p>
+        <div style="margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <button class="btn btn-secondary" onclick="closeConfirmModal()">Cancel</button>
+          <button class="btn btn-primary" id="confirmAction">OK</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // ===== APP STATE =====
+    const appState = {
+      scanCooldown: 1,
+      lastScanTime: 0,
+      currentMode: 'light',
+      currencySymbol: '₹',
+      gstRate: 5
+    };
+
+    // ===== INDEXEDDB =====
+    let db = null;
+    const request = indexedDB.open('KiranaPOS', 1);
+
+    request.onupgradeneeded = function(e) {
+      db = e.target.result;
+      if (!db.objectStoreNames.contains('products')) {
+        const ps = db.createObjectStore('products', { keyPath: 'barcode' });
+        ps.createIndex('name', 'name', { unique: false });
+        ps.createIndex('category', 'category', { unique: false });
+      }
+      if (!db.objectStoreNames.contains('customers')) {
+        db.createObjectStore('customers', { keyPath: 'mobile' });
+      }
+      if (!db.objectStoreNames.contains('bills')) {
+        db.createObjectStore('bills', { keyPath: 'billNumber' });
+      }
+      if (!db.objectStoreNames.contains('settings')) {
+        db.createObjectStore('settings');
+      }
+    };
+
+    request.onsuccess = function(e) {
+      db = e.target.result;
+      initApp();
+      loadData();
+    };
+
+    request.onerror = function() { console.error('DB error'); };
+
+    // ===== INIT =====
+    function initApp() {
+      const ls = localStorage;
+      appState.currencySymbol = ls.getItem('posCurrency') || '₹';
+      appState.gstRate = parseInt(ls.getItem('posGST') || '5');
+      document.getElementById('currencySymbol').value = appState.currencySymbol;
+      document.getElementById('gstRate').value = appState.gstRate;
+
+      const mode = ls.getItem('posMode');
+      if (mode) { appState.currentMode = mode; setMode(mode); }
+
+      const footer = ls.getItem('posFooter');
+      if (footer) document.getElementById('receiptFooter').value = footer;
+    }
+
+    function setMode(mode) {
+      appState.currentMode = mode;
+      localStorage.setItem('posMode', mode);
+      if (mode === 'dark') document.body.classList.add('dark-mode');
+      else document.body.classList.remove('dark-mode');
+    }
+
+    // ===== NAVIGATION =====
+    function setupNav() {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+          e.preventDefault();
+          document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+          this.classList.add('active');
+          document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+          document.getElementById(this.dataset.section + '-section').classList.add('active');
+        });
+      });
+    }
+
+    // ===== EVENT LISTENERS =====
+    document.addEventListener('DOMContentLoaded', function() {
+      setupNav();
+      setupWeightButtons();
+      // Initialize barcode scanner
+      if (typeof BarcodeDetector !== 'undefined') {
+        console.log('Barcode detector supported');
+      } else {
+        console.log('Barcode detector not supported');
+      }
+    });
+
+    function setupWeightButtons() {
+      const qw = document.getElementById('quickWeightBtns');
+      const bw = document.getElementById('weightBtns');
+      if (!qw || !bw) return;
+
+      const weights = [0.05, 0.1, 0.2, 0.25, 0.5, 0.75, 1, 2];
+      const labels = ['50g', '100g', '200g', '250g', '500g', '750g', '1kg', '2kg'];
+
+      qw.innerHTML = '';
+      bw.innerHTML = '';
+
+      weights.forEach((w, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'weight-btn';
+        btn.onclick = () => addToBill(w);
+        btn.textContent = labels[i];
+        qw.appendChild(btn.cloneNode(true));
+        bw.appendChild(btn);
+      });
+    }
+
+    // ===== SEARCH =====
+    function searchProducts(e) {
+      const term = e.target.value.trim().toLowerCase();
+      let products = [];
+
+      if (db) {
+        const tx = db.transaction('products', 'readonly');
+        const store = tx.objectStore('products');
+        const getAll = store.getAll();
+        getAll.onsuccess = () => {
+          products = getAll.result;
+          displaySearchResults(products, term);
+        };
+      }
+    }
+
+    function displaySearchResults(products, term) {
+      const grid = document.getElementById('frequentlyGrid');
+      if (!grid) return;
+
+      grid.innerHTML = '';
+      if (products.length === 0) {
+        grid.innerHTML = '<p style="grid-column: 1 / -1; color: var(--muted);">No products found</p>';
+        return;
+      }
+
+      const filtered = products.filter(p =>
+        p.name.toLowerCase().includes(term) ||
+        p.barcode.toString().includes(term)
+      );
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '<p style="grid-column: 1 / -1; color: var(--muted);">No matching products</p>';
+        return;
+      }
+
+      filtered.slice(0, 8).forEach(p => {
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-secondary w-100 mb-2';
+        btn.style.cssText = 'width: 100%; padding: 6px; text-align: left;';
+        btn.onclick = () => addProductByBarcode(p);
+        btn.innerHTML = `<strong>${p.name}</strong><br><span style="font-size: 10px; color: var(--muted);">${p.sellingPrice}/kg</span>`;
+        grid.appendChild(btn);
+      });
+    }
+
+    // ===== PRODUCT MANAGEMENT =====
+    function addProduct(e) {
+      e.preventDefault();
+      const barcode = document.getElementById('productBarcode').value.trim();
+      const name = document.getElementById('productName').value.trim();
+      const sellingPrice = parseFloat(document.getElementById('productSellingPrice').value) || 0;
+      const purchasePrice = parseFloat(document.getElementById('productPurchasePrice').value) || 0;
+      const category = document.getElementById('productCategory').value;
+      const stock = parseInt(document.getElementById('productStock').value) || 0;
+      const editId = document.getElementById('editProductId').value;
+
+      if (!barcode || !name) {
+        showAlert('Enter barcode and product name', 'error');
+        return;
+      }
+
+      const product = { barcode, name, sellingPrice, purchasePrice, category, stock };
+      const tx = db.transaction('products', 'readwrite');
+      const store = tx.objectStore('products');
+
+      if (editId) {
+        const req = store.get(editId);
+        req.onsuccess = () => {
+          const p = req.result;
+          p.name = name; p.sellingPrice = sellingPrice;
+          p.purchasePrice = purchasePrice; p.category = category;
+          p.stock = store.put(p);
+          showAlert('Product updated', 'success');
+        };
+        document.getElementById('editProductId').value = '';
+      } else {
+        store.add(product);
+        showAlert('Product added', 'success');
+      }
+      loadData();
+      e.target.reset();
+    }
+
+    function cancelProduct() {
+      document.getElementById('editProductId').value = '';
+      document.querySelector('#productForm').reset();
+    }
+
+    function editProduct(barcode) {
+      const tx = db.transaction('products', 'readonly');
+      const store = tx.objectStore('products');
+      const req = store.get(barcode);
+      req.onsuccess = () => {
+        const p = req.result;
+        if (!p) return;
+        document.getElementById('editProductId').value = p.barcode;
+        document.getElementById('productBarcode').value = p.barcode;
+        document.getElementById('productName').value = p.name;
+        document.getElementById('productSellingPrice').value = p.sellingPrice;
+        document.getElementById('productPurchasePrice').value = p.purchasePrice || '';
+        document.getElementById('productCategory').value = p.category;
+        document.getElementById('productStock').value = p.stock || 100;
+      };
+    }
+
+    function deleteProduct(barcode) {
+      if (!confirm('Are you sure you want to delete this product?')) return;
+      const tx = db.transaction('products', 'readwrite');
+      tx.objectStore('products').delete(barcode);
+      showAlert('Product deleted', 'success');
+      loadData();
+    }
+
+    function addProductByBarcode(product) {
+      showProductRegModal(product.barcode, product.name, product.sellingPrice || 60,
+        product.purchasePrice || '', product.category || 'Others', product.stock || 100);
+    }
+
+    function showProductRegModal(barcode, name, sellingPrice, purchasePrice, category, stock) {
+      document.getElementById('regBarcode').value = barcode;
+      document.getElementById('regName').value = name;
+      document.getElementById('regSellingPrice').value = sellingPrice;
+      document.getElementById('regPurchasePrice').value = purchasePrice || '';
+      document.getElementById('regCategory').value = category;
+      document.getElementById('regStock').value = stock;
+      document.getElementById('regProductId').value = '';
+      document.getElementById('productModal').classList.add('active');
+    }
+
+    // ===== CUSTOMERS =====
+    function registerCustomer(e) {
+      e.preventDefault();
+      const name = document.getElementById('customerName').value.trim();
+      const mobile = document.getElementById('customerMobile').value.trim();
+      const initialCredit = parseFloat(document.getElementById('initialCredit').value) || 0;
+
+      if (!name || !mobile) {
+        showAlert('Name and mobile required', 'error');
+        return;
+      }
+
+      const customer = { name, mobile, credit: initialCredit, transactions: [] };
+      const tx = db.transaction('customers', 'readwrite');
+      const store = tx.objectStore('customers');
+      const exists = store.get(mobile);
+
+      exists.onsuccess = () => {
+        if (exists.result) {
+          exists.result.name = name;
+          exists.result.credit = (exists.result.credit || 0) + initialCredit;
+          exists.result.transactions.push({
+            date: new Date().toISOString(),
+            amount: initialCredit,
+            type: 'credit',
+            description: 'Initial credit'
+          });
+          store.put(exists.result);
+        } else {
+          store.add(customer);
+        }
+      };
+      showAlert('Customer saved', 'success');
+      loadData();
+      e.target.reset();
+    }
+
+    function cancelCustomer() {
+      document.getElementById('editCustomerId').value = '';
+    }
+
+    function editCustomer(mobile) {
+      const tx = db.transaction('customers', 'readonly');
+      const store = tx.objectStore('customers');
+      const req = store.get(mobile);
+      req.onsuccess = () => {
+        const c = req.result;
+        if (!c) return;
+        document.getElementById('editCustomerId').value = c.mobile;
+        document.getElementById('customerName').value = c.name;
+        document.getElementById('customerMobile').value = c.mobile;
+        document.getElementById('initialCredit').value = c.credit || 0;
+      };
+    }
+
+    function deleteCustomer(mobile) {
+      if (!confirm('Are you sure you want to delete this customer?')) return;
+      const tx = db.transaction('customers', 'readwrite');
+      tx.objectStore('customers').delete(mobile);
+      showAlert('Customer deleted', 'success');
+      loadData();
+    }
+
+    // ===== SHOPPING CART =====
+    function addToBill(quantity) {
+      const searchTerm = document.getElementById('productSearch').value.trim();
+      if (!searchTerm) {
+        showAlert('Search or select a product first', 'error');
+        return;
+      }
+
+      // Find product from IndexedDB or use default
+      let sellingPrice = 60; // default rice price
+      if (db) {
+        const tx = db.transaction('products', 'readonly');
+        const store = tx.objectStore('products');
+        const req = store.get(searchTerm);
+        req.onsuccess = () => {
+          if (req.result) sellingPrice = req.result.sellingPrice;
+          addToCart(searchTerm, sellingPrice, quantity);
+        };
+      } else {
+        addToCart(searchTerm, sellingPrice, quantity);
+      }
+    }
+
+    function addToCart(name, pricePerKg, quantity) {
+      const cart = JSON.parse(localStorage.getItem('cart')) || [];
+      const existing = cart.findIndex(i => i.name === name);
+
+      const totalPrice = (pricePerKg * quantity).toFixed(2);
+
+      if (existing > -1) {
+        cart[existing].quantity += quantity;
+      } else {
+        cart.push({ name, quantity, price: pricePerKg, total: totalPrice });
+      }
+
+      localStorage.setItem('cart', JSON.stringify(cart));
+      loadCart();
+      updateStats();
+    }
+
+    function loadCart() {
+      const cart = JSON.parse(localStorage.getItem('cart')) || [];
+      const container = document.getElementById('cartItems');
+      const totalEl = document.getElementById('cartTotal');
+
+      if (!container) return;
+
+      if (cart.length === 0) {
+        container.innerHTML = '<p style="color: var(--muted); text-align: center; padding: 16px;">Cart is empty</p>';
+        totalEl.textContent = '₹0.00';
+        return;
+      }
+
+      let html = '';
+      let total = 0;
+
+      cart.forEach((item, i) => {
+        total += parseFloat(item.total) || 0;
+        html += `
+          <div class="cart-item">
+            <span>${item.name}</span>
+            <div class="cart-quantity">
+              <button class="qty-btn" onclick="adjustQty(${i}, -1)">−</button>
+              <span>${item.quantity.toFixed(2)} kg</span>
+              <button class="qty-btn" onclick="adjustQty(${i}, 1)">+</button>
+            </div>
+            <span>₹${item.total}</span>
+            <span class="cart-remove" onclick="removeFromCart(${i})">×</span>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+      totalEl.textContent = `₹${total.toFixed(2)}`;
+    }
+
+    function adjustQty(i, change) {
+      const cart = JSON.parse(localStorage.getItem('cart')) || [];
+      cart[i].quantity += change;
+
+      if (cart[i].quantity <= 0) {
+        cart.splice(i, 1);
+      } else {
+        cart[i].total = (cart[i].price * cart[i].quantity).toFixed(2);
+      }
+
+      localStorage.setItem('cart', JSON.stringify(cart));
+      loadCart();
+      updateStats();
+    }
+
+    function removeFromCart(i) {
+      const cart = JSON.parse(localStorage.getItem('cart')) || [];
+      cart.splice(i, 1);
+      localStorage.setItem('cart', JSON.stringify(cart));
+      loadCart();
+      updateStats();
+    }
+
+    function clearCart() {
+      localStorage.removeItem('cart');
+      loadCart();
+      updateStats();
+    }
+
+    function updateStats() {
+      const cart = JSON.parse(localStorage.getItem('cart')) || [];
+      const total = cart.reduce((s, i) => s + parseFloat(i.total) || 0, 0);
+      if (document.getElementById('cartTotal'))
+        document.getElementById('cartTotal').textContent = `₹${total.toFixed(2)}`;
+      if (document.getElementById('todayTotal'))
+        document.getElementById('todayTotal').textContent = `₹${total.toFixed(2)}`;
+      if (document.getElementById('itemCount'))
+        document.getElementById('itemCount').textContent = cart.length;
+    }
+
+    function applyDiscount(type, value) {
+      const cart = JSON.parse(localStorage.getItem('cart')) || [];
+      let discount = 0;
+
+      cart.forEach(item => {
+        if (type === 'percent') {
+          const base = item.price * item.quantity;
+          item.discount = (base * value / 100).toFixed(2);
+        } else if (type === 'fixed') {
+          item.discount = value.toFixed(2);
+        }
+        item.total = ((item.price * item.quantity) - parseFloat(item.discount)).toFixed(2);
+      });
+
+      localStorage.setItem('cart', JSON.stringify(cart));
+      loadCart();
+      updateStats();
+    }
+
+    // ===== CHECKOUT =====
+    function checkout() {
+      const cart = JSON.parse(localStorage.getItem('cart'));
+      if (!cart || cart.length === 0) {
+        showAlert('Cart is empty', 'error');
+        return;
+      }
+      const total = cart.reduce((s, i) => s + parseFloat(i.total) || 0, 0);
+      showPaymentModal(total);
+    }
+
+    function showPaymentModal(total) {
+      const modal = document.getElementById('confirmModal');
+      modal.querySelector('.modal-content').innerHTML = `
+        <button class="modal-close" onclick="closeConfirmModal()">×</button>
+        <h2>Payment - ₹${total.toFixed(2)}</h2>
+        <p><strong>Bill Total: ₹${total.toFixed(2)}</strong></p>
+
+        <div style="margin: 14px 0;">
+          <div class="payment-option" onclick="selectPay('cash')">
+            <input type="radio" name="payMethod" value="cash" checked>
+            <span>Cash</span>
+          </div>
+          <div class="payment-option" onclick="selectPay('upi')">
+            <input type="radio" name="payMethod" value="upi">
+            <span>UPI</span>
+          </div>
+          <div class="payment-option" onclick="selectPay('card')">
+            <input type="radio" name="payMethod" value="card">
+            <span>Card</span>
+          </div>
+          <div class="payment-option" onclick="selectPay('split')">
+            <input type="radio" name="payMethod" value="split">
+            <span>Split Payment</span>
+          </div>
+          <div class="payment-option" onclick="selectPay('credit')">
+            <input type="radio" name="payMethod" value="credit">
+            <span>Credit / Udhaar</span>
+          </div>
+        </div>
+
+        <div style="margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border);">
+          <button class="btn btn-primary" onclick="processCheckout('${total.toFixed(2)}')">Complete</button>
+          <button class="btn btn-outline" onclick="closeConfirmModal()">Cancel</button>
+        </div>
+      `;
+      modal.classList.add('active');
+    }
+
+    function selectPay(method) {
+      document.querySelectorAll('input[name="payMethod"]').forEach(r => r.checked = false);
+      event.target.checked = true;
+    }
+
+    function processCheckout(totalAmount) {
+      const method = document.querySelector('input[name="payMethod"]:checked')?.value;
+      const cart = JSON.parse(localStorage.getItem('cart')) || [];
+
+      if (!method) {
+        showAlert('Select payment method', 'error');
+        return;
+      }
+
+      let status = 'pending';
+      let upiQr = '';
+      let change = 0;
+
+      if (method === 'cash') {
+        showCashModal(totalAmount);
+        return;
+      }
+
+      if (method === 'upi') {
+        const upiId = localStorage.getItem('shopUpiId') || 'shop@upi';
+        const shopName = localStorage.getItem('shopName') || 'Kirana Shop';
+        const billRef = 'BILL-' + Date.now();
+        upiQr = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(shopName)}&am=${totalAmount}&cu=INR`;
+        status = 'upi_pending';
+      }
+
+      if (method === 'card') {
+        status = 'card_pending';
+      }
+
+      if (method === 'split') {
+        showSplitModal(totalAmount);
+        return;
+      }
+
+      if (method === 'credit') {
+        recordCreditSale(totalAmount, cart);
+        closeConfirmModal();
+        loadData();
+        updateStats();
+        return;
+      }
+
+      const bill = {
+        billNumber: 'BILL-' + Date.now(),
+        date: new Date().toLocaleString(),
+        items: cart,
+        total: parseFloat(totalAmount),
+        paymentMethod: method,
+        paymentStatus: status,
+        upiQr: upiQr,
+        change: change
+      };
+
+      if (db) {
+        const tx = db.transaction('bills', 'readwrite');
+        tx.objectStore('bills').add(bill);
+        reduceStock(bill.items);
+      }
+
+      clearCart();
+      updateStats();
+      showReceipt(bill);
+      closeConfirmModal();
+      loadData();
+    }
+
+    function showCashModal(totalAmount) {
+      const modal = document.getElementById('confirmModal');
+      modal.querySelector('.modal-content').innerHTML = `
+        <button class="modal-close" onclick="closeConfirmModal()">×</button>
+        <h2>Cash Payment - ₹${totalAmount}</h2>
+        <div style="margin: 14px 0;">
+          <label style="display: block; margin-bottom: 6px;">Amount Received</label>
+          <input type="number" id="cashReceived" class="input-field" min="0" value="${totalAmount}" oninput="calculateChange(${totalAmount})">
+        </div>
+        <div style="background: rgba(45,90,39,0.1); padding: 10px; border-radius: 6; margin: 10px 0;">
+          <div style="font-size: 16px; font-weight: bold; color: var(--primary);" id="changeDisplay">₹${totalAmount}</div>
+          <div style="font-size: 11px; color: var(--muted);">Change to return</div>
+        </div>
+        <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border);">
+          <button class="btn btn-primary" onclick="completeCash('${totalAmount}')">Complete Sale</button>
+          <button class="btn btn-outline" onclick="closeConfirmModal()">Cancel</button>
+        </div>
+      `;
+      modal.classList.add('active');
+    }
+
+    function calcChange(total) {
+      const received = parseFloat(document.getElementById('cashReceived').value) || 0;
+      const change = received - total;
+      if (document.getElementById('changeDisplay'))
+        document.getElementById('changeDisplay').textContent = `₹${change.toFixed(2)}`;
+    }
+
+    function completeCash(totalAmount) {
+      const received = parseFloat(document.getElementById('cashReceived').value) || 0;
+
+      if (received < totalAmount) {
+        showAlert('Insufficient amount. Enter full amount or choose split/credit', 'error');
+        return;
+      }
+
+      const change = received - totalAmount;
+      const bill = {
+        billNumber: 'BILL-' + Date.now(),
+        date: new Date().toLocaleString(),
+        items: JSON.parse(localStorage.getItem('cart')) || [],
+        total: parseFloat(totalAmount),
+        paymentMethod: 'cash',
+        paymentStatus: 'completed',
+        change: change
+      };
+
+      if (db) {
+        const tx = db.transaction('bills', 'readwrite');
+        tx.objectStore('bills').add(bill);
+        reduceStock(bill.items);
+      }
+
+      clearCart();
+      updateStats();
+      showReceipt(bill);
+      closeConfirmModal();
+      loadData();
+    }
+
+    // ===== STOCK MANAGEMENT =====
+    function reduceStock(items) {
+      if (!db) return;
+      items.forEach(item => {
+        const tx = db.transaction('products', 'readwrite');
+        const store = tx.objectStore('products');
+        // Find by name match in cart
+        const prod = store.get(item.name || 'unknown');
+
+        prod.onsuccess = () => {
+          const p = prod.result;
+          if (p && p.stock >= item.quantity) {
+            p.stock -= item.quantity;
+            store.put(p);
+            if (p.stock <= 5) {
+              showLowStock(p.name, p.stock);
+            }
+          }
+        };
+      };
+    }
+
+    function showLowStock(name, stock) {
+      const alert = document.createElement('div');
+      alert.className = 'low-stock-alert bad';
+      alert.textContent = `Low stock: ${name} (${stock} kg)`;
+      const container = document.querySelector('#billing-section .card:first-child');
+      if (container) container.prepend(alert);
+      setTimeout(() => alert.remove(), 5000);
+    }
+
+    // ===== EXPORTS =====
+    function exportProducts() {
+      if (!db) { showAlert('No DB', 'error'); return; }
+      const tx = db.transaction('products', 'readonly');
+      const store = tx.objectStore('products');
+      const req = store.getAll();
+      req.onsuccess = () => {
+        const products = req.result;
+        const rows = [['Barcode', 'Name', 'Category', 'Sell Price', 'Buy Price', 'Stock']
+          ...products.map(p => [p.barcode, p.name, p.category, p.sellingPrice, p.purchasePrice, p.stock])];
+        const csv = rows.map(r => r.map(c => `"${c}"`).join(',')).join('\n');
+        downloadFile('products.csv', csv);
+      };
+    }
+
+    function downloadFile(filename, content) {
+      const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; a.style.visibility = 'hidden';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    }
+
+    function importProducts() {
+      const file = document.getElementById('importFile')?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const lines = e.target.result.split('\n');
+          const headers = lines[0].split(',').map(h => h.replace(/"/g, '').trim());
+          lines.slice(1).forEach(line => {
+            const values = line.split(',').map(v => v.replace(/"/g, '').trim());
+            if (values.length >= 3) {
+              const p = {
+                barcode: values[0] || `auto-${Date.now()}`,
+                name: values[1] || 'Product',
+                category: values[2] || 'Others',
+                sellingPrice: parseFloat(values[3]) || 0,
+                purchasePrice: values.length > 4 ? parseFloat(values[4]) : 0,
+                stock: values.length > 5 ? parseInt(values[5]) : 100
+              };
+              const tx = db.transaction('products', 'readwrite');
+              tx.objectStore('products').add(p);
+            }
+          });
+          showAlert('Imported successfully', 'success');
+          loadData();
+        } catch (e) {
+          showAlert('Import error: ' + e.message, 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function exportSalesReport() {
+      if (!db) { showAlert('No DB', 'error'); return; }
+      const tx = db.transaction('bills', 'readonly');
+      const store = tx.objectStore('bills');
+      const req = store.getAll();
+      req.onsuccess = () => {
+        const bills = req.result;
+        const lines = ['Bill No,Date,Total,Method,Status'];
+        bills.forEach(b => {
+          lines.push([b.billNumber, b.date, b.total, b.paymentMethod, b.paymentStatus]
+            .map(c => `"${c}"`).join(','));
+        });
+        downloadFile('sales_report.csv', lines.join('\n'));
+      };
+    }
+
+    function exportUdhaar() {
+      if (!db) { showAlert('No DB', 'error'); return; }
+      const tx = db.transaction('customers', 'readonly');
+      const store = tx.objectStore('customers');
+      const req = store.getAll();
+      req.onsuccess = () => {
+        const customers = req.result;
+        const lines = ['Name,Mobile,Outstanding'];
+        customers.forEach(c => {
+          lines.push([c.name, c.mobile, c.credit || 0]
+            .map(v => `"${v}"`).join(','));
+        });
+        downloadFile('udhaar_book.csv', lines.join('\n'));
+      };
+    }
+
+    // ===== RECEIPT =====
+    function showReceipt(bill) {
+      const modal = document.getElementById('receiptModal');
+      const total = bill.items.reduce((s, i) => s + (i.total || 0), 0);
+      const tax = (total * (appState.gstRate / 100)).toFixed(2);
+      const grandTotal = (parseFloat(total) + parseFloat(tax)).toFixed(2);
+
+      const itemsHtml = bill.items.map(i => {
+        const t = (i.total || 0).toFixed(2);
+        const q = i.quantity || 1;
+        return `<div class="receipt-item">${i.name} × ${q} = ₹${t}</div>`;
+      }).join('');
+
+      const shopName = bill.shopName || localStorage.getItem('shopName') || 'Kirana Shop';
+      const shopAddr = bill.shopAddress || localStorage.getItem('shopAddress') || '';
+      const shopMobile = bill.shopMobile || localStorage.getItem('shopMobile') || '';
+
+      document.getElementById('receiptShopName').textContent = shopName;
+      document.getElementById('receiptInfo').innerHTML = `
+        <div class="receipt-item">Addr: ${shopAddr}</div>
+        <div class="receipt-item">Mobile: ${shopMobile}</div>
+        <div class="receipt-item">Bill No: ${bill.billNumber}</div>
+        <div class="receipt-item">Date: ${bill.date}</div>
+      `;
+      document.getElementById('receiptItems').innerHTML = itemsHtml;
+      document.getElementById('receiptTotalAmt').textContent = `₹${grandTotal}`;
+      document.getElementById('receiptPaymentInfo').textContent =
+        bill.paymentMethod === 'cash'
+          ? `Cash: ₹${bill.change.toFixed(2)} received`
+          : `UPI: ₹${bill.total.toFixed(2)} ${bill.paymentStatus}`;
+      document.getElementById('receiptThanks').textContent =
+        localStorage.getItem('posFooter') || 'Thank you for shopping with us!';
+
+      modal.classList.add('active');
+    }
+
+    function printReceipt() { window.print(); }
+
+    function shareWhatsApp() {
+      const shop = localStorage.getItem('shopName') || 'Kirana Shop';
+      const total = parseFloat(
+        document.getElementById('receiptTotalAmt').textContent.replace('₹', ''));
+      const billNo = document.getElementById('receiptBillNum')?.textContent || 'BILL-' + Date.now();
+      const date = new Date().toLocaleString();
+
+      const items = document.getElementById('receiptItems').innerHTML
+        .replace(/<[^>]*>/g, '').split('\n').filter(s => s.trim())
+        .map(s => '- ' + s).join('\n');
+
+      const msg = `*Kirana POS Receipt*\n\n*Shop:* ${shop}\n*Bill No:* ${billNo}\n*Date:* ${date}\n\n*Items:*\n${items}\n*Total:* ₹${total}\n*Payment Status:* Complete\n\n*Thank you for shopping with us!*`;
+
+      const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(msg)}`;
+      window.open(whatsappUrl, '_blank');
+    }
+
+    function copyReceipt() {
+      const text = document.getElementById('receiptModal').innerText;
+      navigator.clipboard.writeText(text).then(() =>
+        showAlert('Copied to clipboard', 'success'));
+    }
+
+    function newBill() {
+      closeReceiptModal();
+      clearCart();
+      updateStats();
+    }
+
+    function closeReceiptModal() { document.getElementById('receiptModal').classList.remove('active'); }
+    function closeProductModal() { document.getElementById('productModal').classList.remove('active'); }
+    function closeWeightModal() { document.getElementById('weightModal').classList.remove('active'); }
+    function closeConfirmModal() { document.getElementById('confirmModal').classList.remove('active'); }
+
+    function resetSettings() {
+      if (confirm('Reset all settings?')) {
+        localStorage.clear();
+        location.reload();
+      }
+    }
+
+    function showAlert(msg, type) {
+      const div = document.createElement('div');
+      div.style.cssText = `
+        position: fixed; top: 20px; right: 20px; padding: 12px 20px;
+        border-radius: 8px; background: ${type === 'success' ? 'var(--success)' :
+          type === 'error' ? 'var(--error)' : 'var(--warning)'};
+        color: white; font-size: 14px; z-index: 300; box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+      `;
+      div.textContent = msg;
+      document.body.appendChild(div);
+      setTimeout(() => div.remove(), 5000);
+    }
+
+    function updateThemeColor(type) {
+      const color = document.getElementById(type + 'Color').value;
+      if (type === 'primary') {
+        appState.primaryColor = color;
+        document.documentElement.style.setProperty('--primary-color', color);
+      } else {
+        appState.secondaryColor = color;
+        document.documentElement.style.setProperty('--secondary-color', color);
+      }
+      localStorage.setItem('posThemeColor', color);
+    }
+
+    function debounce(func, wait) {
+      let t;
+      return function(...args) {
+        clearTimeout(t);
+        t = setTimeout(() => func.apply(this, args), wait);
+      };
+    }
+  </script>
+</body>
+</html>
